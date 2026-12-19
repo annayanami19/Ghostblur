@@ -1,0 +1,1036 @@
+/*
+ * GhostBlur — blur engine (injected via manifest content_scripts.css).
+ *
+ * HOW IT WORKS
+ *   The content script toggles classes on <html>:
+ *     .gb-on                 extension active for this site
+ *     .gb-t-<target>         a blur target is enabled (messagesIn, media, text, ...)
+ *     .gb-hover / .gb-click  reveal behaviors
+ *     .gb-grayscale          extra grayscale filter
+ *     .gb-apphover           unblur-all while hovering the app (opt-in)
+ *     .gb-panic              panic mode — blur whole panes
+ *     .gb-hidden             tab not visible — blur whole panes
+ *     .gb-revealed           element revealed by click
+ *   Blur strength is fed in through the --gb-blur custom property.
+ *
+ * SELECTOR PROVENANCE (verified 2026-10 against live DOM + maintained sources)
+ *   WhatsApp Web (v2.3000.x, 2024-2026): data-testid hooks + structural ids
+ *   (#pane-side, #main). Obfuscated classes (x1abc2d3…) are never used.
+ *   Telegram Web K: official tweb SCSS (global, stable class names).
+ *   Telegram Web A: official telegram-tt (AjaxIM) SCSS + production CSS.
+ *
+ * ANTI NESTED-BLUR
+ *   WhatsApp: `.message-in/.message-out` is the row WRAPPER; the content lives
+ *   in `[data-testid="msg-container"]` inside it. Blur exactly one level —
+ *   blurring both doubles the effect and clips edges. GhostBlur blurs the
+ *   wrapper and never the container. "Message text" and "Media" are scoped
+ *   with :not(.gb-t-messagesIn/.gb-t-messagesOut) so they only apply when the
+ *   bubble itself is not already blurred.
+ *
+ * WHEN A SITE REDESIGNS
+ *   Update the lists here — or use Options → Custom selectors (no code change).
+ */
+
+/* ==========================================================================
+   1. Variables
+   ========================================================================== */
+
+html.gb-on {
+  --gb-blur: 10px;
+  --gb-panic-blur: 14px;
+  /* Grayscale is a variable too, so the hover reveal can lift it together
+     with the blur in one place (see section 7). */
+  --gb-gray: grayscale(0);
+}
+
+html.gb-on.gb-grayscale {
+  --gb-gray: grayscale(1);
+}
+
+/* App-wide hover reveal (behavior toggle, default off): hovering anywhere
+   over the app lifts every --gb-blur-based blur at once. Panic/hidden keep
+   their own variable (--gb-panic-blur) and stay blurred on purpose —
+   "unblur while hovering" must not defeat panic mode. */
+html.gb-on.gb-apphover:hover {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+html.gb-panic,
+html.gb-hidden {
+  --gb-panic-blur: 14px;
+}
+
+/* ==========================================================================
+   2. Smooth reveal
+   ========================================================================== */
+
+html.gb-on.gb-hover :is(
+  /* WhatsApp */
+  .message-in, .message-out,
+  div:has(> [data-testid="msg-container"]),
+  [data-testid="msg-container"],
+  [data-testid="conversation-info-header-chat-title"], [data-testid="cell-frame-title"],
+  [data-testid="cell-frame-secondary"], [data-testid="last-msg-status"],
+  .avatar, .peer-avatar, .Avatar,
+  [data-testid="icon-unread-count"], .badge,
+  [data-testid="msg-meta"], [data-testid="quoted-message"],
+  .selectable-text, [data-testid="msg-text"],
+  /* Telegram K */
+  .bubble, .bubble-content-wrapper, .bubble-content,
+  .chatlist-chat, .peer-title, .user-last-message, .dialog-subtitle,
+  .dialog-avatar, .bubbles-group-avatar,
+  .pinned-message, .pinned-container,
+  /* Telegram A */
+  .Message, .message-content-wrapper, .message-content, .text-content,
+  .Chat, .Chat .title, .Chat .last-message,
+  .sender-title,
+  /* Discord — hashed suffixes change per release, prefixes are stable */
+  li[class*="messageListItem"],
+  [class*="messageContent"], [class*="imageWrapper"], [class*="messageAttachment"],
+  [class*="repliedMessage"], [class*="username"], [class*="channelName"], [class*="name_"],
+  [class*="numberBadge"], [class*="hiddenVisually"], [class*="timestamp"], img[class*="avatar"],
+  [class*="searchResult"], [class*="searchHeader"],
+  /* Discord v2 — DM previews, embed text, chat input, image viewer */
+  [class*="lineContent"], [class*="embedTitle"], [class*="embedDescription"],
+  [class*="embedAuthor"], [class*="slateTextAreaContainer"],
+  [data-slate-editor="true"], [class*="carouselModal"], [class*="zoomedCarousel"],
+  [class*="videoWrapper"]
+) {
+  transition: filter 0.08s ease;
+}
+
+/* ==========================================================================
+   3. Message bubbles
+   ========================================================================== */
+
+html.gb-on.gb-t-messagesIn :is(
+  /* WhatsApp — wrapper level only (never both wrapper + msg-container) */
+  .message-in,
+  /* Telegram K */
+  .bubble.is-in,
+  /* Telegram A */
+  .Message.in, .Message.is-in, .Message:not(.own),
+  /* Discord — rows carry no direction in the DOM, so every message falls to
+     the "Incoming messages" fallback (same ownership rule as WA rows without
+     a direction class). One level of blur at the row wrapper. */
+  li[class*="messageListItem"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-messagesOut :is(
+  /* WhatsApp */
+  .message-out,
+  /* Telegram K */
+  .bubble.is-out,
+  /* Telegram A */
+  .Message.out, .Message.is-out, .Message.own
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* ---- Direction auto-detection class (see content.js) ----
+   WhatsApp builds without .message-in/.message-out cannot be split by CSS,
+   so the content script classifies each msg-container geometrically (left =
+   incoming, right = outgoing, flipped in RTL) and marks it. These rules then
+   honour the per-direction toggles. */
+html.gb-on.gb-t-messagesIn [data-testid="msg-container"].gb-msg-in {
+  filter: blur(var(--gb-blur)) var(--gb-gray) !important;
+}
+
+html.gb-on.gb-t-messagesOut [data-testid="msg-container"].gb-msg-out {
+  filter: blur(var(--gb-blur)) var(--gb-gray) !important;
+}
+
+/* Direction-agnostic containers — business / system messages render WITHOUT
+   the message-in/message-out classes (verified from a live DOM dump: the row
+   is a `focusable-list-item` whose direct child is [data-testid="msg-container"]).
+   [data-testid="msg-container"] is the ONE hook present on every message type
+   (reference implementation aryo/LukasLen blurs exactly this hook).
+   OWNERSHIP: these rows belong to the "Incoming messages" toggle alone — one
+   toggle controls them, so switching Incoming off reliably un-blurs them
+   (before v1.0.6 they stayed blurred while EITHER message toggle was on,
+   which made "which setting controls this?" impossible to answer).
+   Rows the geometric scan classified (gb-msg-in/gb-msg-out) are excluded —
+   they follow their own direction toggle instead. */
+html.gb-on.gb-t-messagesIn
+  [data-testid="msg-container"]:not(.message-in *):not(.message-out *):not(.gb-msg-in):not(.gb-msg-out) {
+  filter: blur(var(--gb-blur)) var(--gb-gray) !important;
+}
+
+/* ==========================================================================
+   4. Photos, videos, stickers, link previews, media viewer
+   ========================================================================== */
+
+/* WhatsApp — incoming media, only when the bubble is not already blurred.
+   [data-testid="media-content"] is obsolete; the live hooks are the media
+   elements inside msg-container plus sticker/link-preview containers. */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn) :is(
+  .message-in img, .message-in video, .message-in canvas,
+  .message-in [data-testid="sticker-container"],
+  .message-in [data-testid="link-preview-container"],
+  .message-in [data-testid="msgImage"],
+  /* Telegram K */
+  .bubble.is-in .media-container, .bubble.is-in .attachment,
+  .bubble.is-in .media-photo, .bubble.is-in .media-video,
+  .bubble.is-in .sticker, .bubble.is-in .roundvideo, .bubble.is-in .emoji,
+  /* Telegram A */
+  .Message.in img, .Message.in video, .Message.in canvas,
+  .Message.in .media-inner, .Message.in .sticker
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* WhatsApp — outgoing media (same rules, outgoing scope) */
+html.gb-on.gb-t-media:not(.gb-t-messagesOut) :is(
+  .message-out img, .message-out video, .message-out canvas,
+  .message-out [data-testid="sticker-container"],
+  .message-out [data-testid="link-preview-container"],
+  .message-out [data-testid="msgImage"],
+  .bubble.is-out .media-container, .bubble.is-out .attachment,
+  .bubble.is-out .media-photo, .bubble.is-out .media-video,
+  .bubble.is-out .sticker, .bubble.is-out .roundvideo, .bubble.is-out .emoji,
+  .Message.out img, .Message.out video, .Message.out canvas,
+  .Message.out .media-inner, .Message.out .sticker
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Fallback when the direction class is unknown (site redesign / other client) */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn):not(.gb-t-messagesOut) :is(
+  .bubble img, .bubble video, .bubble canvas,
+  .bubble .media-container, .bubble .attachment,
+  .bubble .media-photo, .bubble .media-video, .bubble .sticker, .bubble .emoji,
+  .Message img, .Message video, .Message canvas,
+  .Message .media-inner, .Message .sticker,
+  .message-in img, .message-out img
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Discord — media inside message rows. Rows are owned by "Incoming messages"
+   (Discord exposes no direction in the DOM), so this only fires when the row
+   is NOT already blurred — the same anti-nested ownership as WA. Embeds and
+   attachments are divs/anchors painted with the media inside. */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn)
+  li[class*="messageListItem"] :is(
+  img, video, canvas,
+  [class*="imageWrapper"], [class*="messageAttachment"], [class*="embedMedia"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Discord — image viewer / carousel is portal-rendered OUTSIDE message rows,
+   so the row-scoped rule above never reaches it. Best-effort v2 hooks
+   (prefix-stable; re-check on Discord releases). */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn) :is(
+  [class*="carouselModal"], [class*="zoomedCarousel"]
+) :is(img, video, canvas, [class*="imageWrapper"]),
+html.gb-on.gb-t-media:not(.gb-t-messagesIn)
+  [class*="videoWrapper"] video {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* WhatsApp v2.3000 — div-based media. Stickers, voice notes, link previews
+   and maps are <div>s painted with background-image, not <img>, so the img
+   rules above miss them (same class of bug as the avatar issue).
+   Hooks verified against LukasLen mediaPreview.css (primary source). */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn) :is(
+  .message-in span._ajxd._ajxk > ._ajxj._ajxd,   /* sticker in chat panel */
+  .message-in div._ak4o,                          /* voice note / audio */
+  .message-in div._ahy5 > div,                    /* link preview */
+  .message-in div.xz9dduz > div:first-child,      /* maps / location */
+  .message-in div._aju3 ._agtn > div,             /* media in quoted message */
+  .message-in div._aju3 span._ajxd._ajxk          /* sticker in quoted message */
+),
+html.gb-on.gb-t-media:not(.gb-t-messagesOut) :is(
+  .message-out span._ajxd._ajxk > ._ajxj._ajxd,
+  .message-out div._ak4o,
+  .message-out div._ahy5 > div,
+  .message-out div.xz9dduz > div:first-child,
+  .message-out div._aju3 ._agtn > div,
+  .message-out div._aju3 span._ajxd._ajxk
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Media in direction-agnostic containers (business/system rows). Follows the
+   same ownership as the container: only when "Incoming messages" is off — if
+   it is on, the container is already blurred (no double blur). */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn)
+  [data-testid="msg-container"]:not(.message-in *):not(.message-out *) :is(
+  img, video, canvas,
+  [data-testid="sticker-container"],
+  [data-testid="link-preview-container"],
+  [data-testid="msgImage"],
+  .media-container, .attachment, .media-photo, .media-video,
+  .sticker, .roundvideo, .emoji
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Media / text in geometrically-classified containers (no direction class):
+   follow the same direction toggle as the container. */
+html.gb-on.gb-t-media:not(.gb-t-messagesIn) [data-testid="msg-container"].gb-msg-in :is(
+  img, video, canvas,
+  [data-testid="sticker-container"], [data-testid="link-preview-container"],
+  [data-testid="msgImage"], .media-container, .attachment,
+  .media-photo, .media-video, .sticker, .roundvideo, .emoji
+),
+html.gb-on.gb-t-media:not(.gb-t-messagesOut) [data-testid="msg-container"].gb-msg-out :is(
+  img, video, canvas,
+  [data-testid="sticker-container"], [data-testid="link-preview-container"],
+  [data-testid="msgImage"], .media-container, .attachment,
+  .media-photo, .media-video, .sticker, .roundvideo, .emoji
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-text:not(.gb-t-messagesIn) [data-testid="msg-container"].gb-msg-in :is(
+  .selectable-text, [data-testid="selectable-text"], [data-testid="msg-text"]
+),
+html.gb-on.gb-t-text:not(.gb-t-messagesOut) [data-testid="msg-container"].gb-msg-out :is(
+  .selectable-text, [data-testid="selectable-text"], [data-testid="msg-text"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Telegram K — stickers are canvas (lottie) inside .bubble.sticker */
+html.gb-on.gb-t-media :is(
+  .bubble.sticker .bubble-content,
+  .bubble.sticker .canvas-thumbnail,
+  .bubble.sticker .canvas-dots,
+  .bubble.sticker img, .bubble.sticker canvas
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Media viewer / lightbox is never covered by a bubble rule */
+html.gb-on.gb-t-media :is(
+  [data-testid="media-viewer"],
+  [data-testid="image-viewer"],
+  .media-viewer,
+  .media-viewer-content,
+  .media-viewer-movers,
+  .MediaViewer
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* ==========================================================================
+   5. Message text
+   ========================================================================== */
+
+html.gb-on.gb-t-text:not(.gb-t-messagesIn) :is(
+  /* WhatsApp */
+  .message-in .selectable-text,
+  .message-in [data-testid="msg-text"],
+  /* Telegram K */
+  .bubble.is-in .message,
+  .bubble.is-in .translatable-message,
+  /* Telegram A */
+  .Message.in .text-content,
+  .Message.is-in .text-content
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-text:not(.gb-t-messagesOut) :is(
+  .message-out .selectable-text,
+  .message-out [data-testid="msg-text"],
+  .bubble.is-out .message,
+  .bubble.is-out .translatable-message,
+  .Message.out .text-content,
+  .Message.is-out .text-content
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-text:not(.gb-t-messagesIn):not(.gb-t-messagesOut) :is(
+  .message-in .selectable-text, .message-out .selectable-text,
+  .bubble .message, .bubble .translatable-message,
+  .Message .text-content
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Discord — text inside message rows (row itself is owned by "Incoming";
+   text-only mode applies when the row is not already blurred). Embed text
+   (title/description/author) follows the same toggle. */
+html.gb-on.gb-t-text:not(.gb-t-messagesIn) li[class*="messageListItem"] [class*="messageContent"],
+html.gb-on.gb-t-text:not(.gb-t-messagesIn) li[class*="messageListItem"] [class*="markup"],
+html.gb-on.gb-t-text:not(.gb-t-messagesIn) li[class*="messageListItem"] :is(
+  [class*="embedTitle"], [class*="embedDescription"], [class*="embedAuthor"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Text in direction-agnostic containers (business/system rows) — same
+   ownership as the container ("Incoming messages"). */
+html.gb-on.gb-t-text:not(.gb-t-messagesIn)
+  [data-testid="msg-container"]:not(.message-in *):not(.message-out *) :is(
+  .selectable-text, [data-testid="selectable-text"], [data-testid="msg-text"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* ==========================================================================
+   6. Names, chat-list previews, avatars, badges, timestamps, quotes, search
+   ========================================================================== */
+
+html.gb-on.gb-t-names :is(
+  /* WhatsApp */
+  [data-testid="conversation-info-header-chat-title"],
+  [data-testid="cell-frame-title"],
+  [data-testid="chat-title"],
+  [data-testid="author"],
+  #pane-side [role="gridcell"] span[title],
+  header span[title],
+  /* Telegram K */
+  .peer-title,
+  .topbar .chat-info .peer-title,
+  .sender-title,
+  /* Telegram A */
+  .Chat .title,
+  .MiddleHeader .chat-info-wrapper,
+  .Message .sender-title,
+  /* Discord — message usernames + channel/DM names in the sidebar.
+     Ground truth (live DOM, Des 2026): sidebar rows are <a data-list-item-id=
+     "channels___…"> whose label lives in a `name_<hash>` div — the old
+     `channelName_` prefix is GONE from the live DOM (v1 hook never matched). */
+  [class*="username"], [class*="channelName"],
+  [data-list-item-id^="channels___"] [class*="name_"],
+  [data-list-item-id^="private-channels-uid"] [class*="name_"],
+  [data-list-item-id^="dms___"] [class*="name_"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-chatPreview :is(
+  /* WhatsApp */
+  [data-testid="cell-frame-secondary"],
+  [data-testid="last-msg-status"],
+  [data-testid="cell-frame-primary-detail"],
+  [data-testid="chat-list-preview"],
+  /* Telegram K */
+  .user-last-message,
+  .dialog-subtitle,
+  /* Telegram A */
+  .Chat .last-message,
+  .Chat .subtitle,
+  /* Discord — DM list preview line (best-effort v2: prefix-stable hooks
+     from theme sources; re-check on Discord releases) */
+  [class*="privateChannels"] [class*="lineContent"],
+  [class*="containerDefault"] [class*="lineContent"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Avatars.
+   IMPORTANT (verified against live DOM + LukasLen profilePic.css): most
+   WhatsApp avatars are NOT <img> elements — they are <div>s painted with
+   background-image, and the stable hooks differ per location. That is why a
+   naive `#pane-side img` only blurs some rows and "skips" others.
+   WA v2.3000 structural hooks below; Telegram classes are official. */
+html.gb-on.gb-t-avatars :is(
+  /* ---- WhatsApp v2.3000 (primary hooks) ---- */
+  div[role="listitem"] ._ak8h,                       /* chat list rows */
+  div[role="button"][class=""] ._ak8h,               /* details / popup list */
+  div[role="dialog"] ._ak8h,                         /* dialogs */
+  header > div[role="button"]:first-child > div,     /* chat header */
+  div._amk4 > div[role="button"],                    /* group chat message avatar */
+  div._ahz2,                                         /* contact attachment */
+  div.x2lah0s.x1c4vz4f.xdl72j9.x194xeti,             /* multi-contact attachment */
+  div._ak4m,                                         /* voice note */
+  div.overlay ._ak8h,                                /* media viewer overlay */
+  div.x78zum5.xl56j7k.x1fqp7bg > div[role="button"], /* details panel */
+  div.x1n2onr6.x1oysuqx.x1m3v4wt.x1gryazu.xkrivgy,   /* group pic, details panel */
+  div.overlay:not([data-animate-media-viewer]) ._ajuf._ajuh > div, /* overlay view */
+  div.x1okw0bk.x1w0mnb,                              /* starred message list */
+  /* ---- WhatsApp structural fallbacks (any <img> avatar anywhere) ---- */
+  #pane-side img,
+  #main header img,
+  [data-testid="navbar-item-profile-photo"] img,
+  [data-testid="group-chat-profile-picture"] img,
+  /* Initial-letter placeholders (no photo set) */
+  [data-testid="default-contact-refreshed"],
+  [data-testid="default-group-refreshed"],
+  div:has(> div > [data-testid="profile-first-initial"]),
+  /* ---- Telegram K ---- */
+  .dialog-avatar,
+  .avatar, .avatar-photo,
+  .bubbles-group-avatar,
+  /* ---- Telegram A ---- */
+  .Avatar, .avatar-wrapper,
+  /* ---- Discord — avatars are <img> with an `avatar-<hash>` class ---- */
+  img[class*="avatar"],
+  /* Discord v2.1 — the class prefixes have shifted across releases (modules
+     now use prefix_hash naming and some were renamed outright), so the
+     ground-truth hook is the CDN URL: every profile/guild picture on Discord
+     is served from cdn.discordapp.com/avatars|icons|embed-avatars — an
+     API-level path that predates and outlives class renames. */
+  img[src*="cdn.discordapp.com/avatars/"],
+  img[src*="cdn.discordapp.com/icons/"],
+  img[src*="cdn.discordapp.com/guilds/"],
+  img[src*="cdn.discordapp.com/embed/avatars/"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Blur applies to the whole avatar element, so the element's own
+   border-radius still clips it correctly. (No overflow override here: forcing
+   `overflow: visible` could un-clip child images and turn round avatars into
+   squares — reference implementations do not do it either.) */
+
+html.gb-on.gb-t-badges :is(
+  /* WhatsApp */
+  [data-testid="icon-unread-count"],
+  [data-testid="icon-mention"],
+  span[aria-label*="unread"],
+  /* Telegram K */
+  ul.chatlist .badge,
+  .badge.unread,
+  /* Telegram A */
+  .Chat [class*="badge"],
+  .badge,
+  /* Discord — unread & mention counters.
+     Ground truth (live DOM, Des 2026): the hover label ("45 mentions, …")
+     is a visually-hidden span with class `hiddenVisually_<hash>` — it sits
+     next to the rendered number and can surface on hover/assistive modes. */
+  [class*="numberBadge"],
+  [class*="hiddenVisually"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-timestamps :is(
+  /* WhatsApp */
+  [data-testid="msg-meta"],
+  [data-testid="msg-time"],
+  [data-testid^="msg-dblcheck"],
+  [data-testid="msg-check"],
+  [data-testid="cell-frame-primary-detail"],
+  /* Telegram K */
+  .bubble .time,
+  .Message .time,
+  /* Telegram A */
+  .message-time,
+  /* Discord — timestamp + timestampInline share the prefix */
+  [class*="timestamp"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-quoted :is(
+  /* WhatsApp */
+  [data-testid="quoted-message"],
+  .quoted-mention,
+  /* Telegram K */
+  .bubble .reply,
+  .reply,
+  .pinned-message, .pinned-container,
+  /* Telegram A */
+  .quoted-message,
+  /* Discord — reply preview above the message */
+  [class*="repliedMessage"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+html.gb-on.gb-t-search :is(
+  /* WhatsApp */
+  [data-testid="search-results"],
+  [data-testid="search-message"],
+  #search-results,
+  .search-results,
+  .search-super,
+  /* Discord — search results panel */
+  [class*="searchResultsWrap"], [class*="searchResult"], [class*="searchHeader"]
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* Discord — chat input (typing box). The Slate editor is identified by the
+   version-stable data attribute; the container prefix is the fallback when
+   the attribute moves. The :not(:has(...)) keeps the two hooks mutually
+   exclusive so the text is never blurred twice (container + editor). */
+html.gb-on.gb-t-input :is(
+  [class*="channelTextArea"] [data-slate-editor="true"],
+  [class*="slateTextAreaContainer"]:not(:has([data-slate-editor="true"]))
+) {
+  filter: blur(var(--gb-blur)) !important;
+}
+
+/* ---- Avatar auto-detection class (see content.js) ----
+   WhatsApp obfuscates class names on every release, so the detector marks
+   matching elements with `.gb-avatar` at runtime (WDS wrappers via the
+   inline `--x-width` token, plus geometric detection). Class-independent. */
+
+html.gb-on.gb-t-avatars .gb-avatar {
+  filter: blur(var(--gb-blur)) !important;
+  transition: filter 0.08s ease;
+  transition-delay: 0s;
+}
+
+/* Generic reveal — covers avatars outside the chat panes (dialogs, contact
+   panels, overlays) where no ID-based blur rule competes. */
+html.gb-on.gb-hover.gb-t-avatars .gb-avatar:hover {
+  filter: none !important;
+  transition-delay: 0.25s;
+}
+
+html.gb-on.gb-click.gb-t-avatars .gb-avatar.gb-revealed,
+html.gb-on.gb-click.gb-t-avatars .gb-revealed .gb-avatar {
+  filter: none !important;
+}
+
+/* Pane-scoped reveal — needed inside #pane-side etc., where the legacy
+   `#pane-side img` blur rule contains an ID and would outrank the generic
+   reveal above. The :is() ID prefix restores parity. */
+html.gb-on.gb-hover.gb-t-avatars :is(
+  #pane-side, #main, #column-left, #column-center, #column-right,
+  .chatlist, .Chat, .bubble, .Message, [data-testid="msg-container"]
+) .gb-avatar:hover {
+  filter: none !important;
+  transition-delay: 0.25s;
+}
+
+html.gb-on.gb-click.gb-t-avatars :is(
+  #pane-side, #main, #column-left, #column-center, #column-right,
+  .chatlist, .Chat, .bubble, .Message, [data-testid="msg-container"]
+) .gb-avatar.gb-revealed,
+html.gb-on.gb-click.gb-t-avatars :is(
+  #pane-side, #main, #column-left, #column-center, #column-right,
+  .chatlist, .Chat, .bubble, .Message, [data-testid="msg-container"]
+) .gb-revealed .gb-avatar {
+  filter: none !important;
+}
+
+/* Never blur the avatar picker / emoji / sticker panels even if a panel
+   element happens to match the geometry. */
+html.gb-on.gb-t-avatars :is(
+  [data-testid="emoji-picker"],
+  [data-testid="sticker-picker"],
+  [data-testid="gif-picker"],
+  .emoji-picker,
+  .sticker-picker
+) .gb-avatar {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   7. Reveal behaviors
+   ========================================================================== */
+
+/* ---- Hover reveal via variable flip (primary mechanism) ----
+   Blur rules use `filter: blur(var(--gb-blur)) !important` on many nested
+   targets (text, media, names, previews, avatars). Fighting them with
+   `filter: none` rules silently lost for text/media/rows — their blur rules
+   carry higher specificity, which broke hover reveal.
+   Instead, hovering a container simply re-declares the custom property for
+   its whole subtree: every nested blur resolves to blur(0px) and animates
+   back the moment the pointer leaves. No specificity war. */
+html.gb-on.gb-hover :is(
+  /* WhatsApp — message rows and chat-list rows */
+  .message-in, .message-out,
+  div:has(> [data-testid="msg-container"]),
+  [data-testid="msg-container"],
+  div[role="listitem"],
+  [data-testid="cell-frame-container"],
+  /* Telegram K — message bubbles and chat-list rows */
+  .bubble, .bubble-content-wrapper,
+  .chatlist-chat,
+  /* Telegram A — message rows and chat-list rows */
+  .Message, .Chat,
+  /* Discord — message rows and sidebar rows (rows own all nested blur via
+     the flip). data-list-item-id is the app-level row id (keyboard
+     navigation) — stable across class renames. Live-verified prefixes
+     (Des 2026): channels___ (server channel), guildsnav___ (server icon in
+     the leftmost rail), private-channels-uid (DM rows — dms___ was wrong). */
+  li[class*="messageListItem"],
+  [class*="containerDefault"],
+  [data-list-item-id^="channels___"],
+  [data-list-item-id^="dms___"],
+  [data-list-item-id^="guildsnav___"],
+  [data-list-item-id^="private-channels-uid"]
+):hover {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+/* Discord avatar hover — hover the avatar AREA, not just the <img>.
+   Live finding (Des 2026): avatars blur but hovering them often never
+   reveals — Discord paints the status ring / decoration OVER the picture,
+   so the pointer lands on an overlay and the <img> itself never matches
+   :hover. The :has() flip on the img's direct wrapper un-blurs the avatar
+   subtree no matter where inside the wrapper the pointer lands. Kept as its
+   own rule: a selector list mixing :has() with plain selectors dies
+   entirely on engines without :has() support (MDN). */
+html.gb-on.gb-hover :has(
+  > img[class*="avatar"],
+  > img[src*="cdn.discordapp.com/avatars/"],
+  > img[src*="cdn.discordapp.com/icons/"],
+  > img[src*="cdn.discordapp.com/guilds/"],
+  > img[src*="cdn.discordapp.com/embed/avatars/"]
+):hover {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+/* Same flip, one level deeper — the self-account panel (bottom-left) and
+   some cards wrap the avatar in an extra div layer, so the pointer lands on
+   a grandparent, not the img's direct wrapper. Still a single :has() with
+   combinators (no nested :has), still its own rule. */
+html.gb-on.gb-hover :has(
+  > div > img[class*="avatar"],
+  > div > img[src*="cdn.discordapp.com/avatars/"],
+  > div > img[src*="cdn.discordapp.com/icons/"],
+  > div > img[src*="cdn.discordapp.com/guilds/"],
+  > div > img[src*="cdn.discordapp.com/embed/avatars/"]
+):hover {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+/* Avatar wrapped in an SVG MASK (self-account panel, profile cards, message
+   avatars — live structure: div.avatar wrapper > svg.mask > foreignObject >
+   div.avatarStack > img.avatar, plus a rect.pointerEvents INSIDE the svg
+   that captures the pointer). Because the rect eats the pointer, :hover
+   never reaches the img or the avatarStack — earlier :has(> img) flips
+   never fired here. Flipping on the DIRECT parent of the masked svg works:
+   the pointer lands inside that wrapper's subtree, so :hover fires on the
+   wrapper even though the rect swallows the pointer. The `>` is REQUIRED:
+   without it every ancestor (body included) matches :has() and ANY hover
+   inside the page flips --gb-blur globally (regression caught by
+   hover-test: all idle-blur cases died). Single :has() with a descendant
+   chain (no nested :has), own rule. */
+html.gb-on.gb-hover :has(> svg[class*="mask"] img[class*="avatar"]):hover,
+html.gb-on.gb-hover :has(> svg[class*="mask"] img[src*="cdn.discordapp.com"]):hover {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+/* Same flip for click-to-reveal: `.gb-revealed` is applied to the outermost
+   matched element (bubble / row), so everything inside it unblurs. */
+html.gb-on.gb-click .gb-revealed {
+  --gb-blur: 0px;
+  --gb-gray: grayscale(0);
+}
+
+/* Avatar reveal needs its own list: WA avatars are divs with unique hooks.
+   The transition must be declared here or `transition-delay` has no effect. */
+html.gb-on.gb-hover :is(
+  div[role="listitem"] ._ak8h,
+  div[role="button"][class=""] ._ak8h,
+  div[role="dialog"] ._ak8h,
+  header > div[role="button"]:first-child > div,
+  div._amk4 > div[role="button"],
+  div._ahz2,
+  div._ak4m,
+  div.overlay ._ak8h,
+  div.x78zum5.xl56j7k.x1fqp7bg > div[role="button"],
+  div.x1n2onr6.x1oysuqx.x1m3v4wt.x1gryazu.xkrivgy,
+  div.overlay:not([data-animate-media-viewer]) ._ajuf._ajuh > div,
+  div.x1okw0bk.x1w0mnb,
+  div.x2lah0s.x1c4vz4f.xdl72j9.x194xeti,
+  div:has(> div > [data-testid="profile-first-initial"]),
+  #pane-side img,
+  #main header img,
+  [data-testid="navbar-item-profile-photo"] img,
+  [data-testid="group-chat-profile-picture"] img,
+  [data-testid="default-contact-refreshed"],
+  [data-testid="default-group-refreshed"],
+  .dialog-avatar,
+  .avatar, .avatar-photo,
+  .bubbles-group-avatar,
+  .Avatar, .avatar-wrapper
+) {
+  transition: filter 0.08s ease;
+  transition-delay: 0s;
+}
+
+html.gb-on.gb-hover :is(
+  div[role="listitem"] ._ak8h,
+  div[role="button"][class=""] ._ak8h,
+  div[role="dialog"] ._ak8h,
+  header > div[role="button"]:first-child > div,
+  div._amk4 > div[role="button"],
+  div._ahz2,
+  div._ak4m,
+  div.overlay ._ak8h,
+  div.x78zum5.xl56j7k.x1fqp7bg > div[role="button"],
+  div.x1n2onr6.x1oysuqx.x1m3v4wt.x1gryazu.xkrivgy,
+  div.overlay:not([data-animate-media-viewer]) ._ajuf._ajuh > div,
+  div.x1okw0bk.x1w0mnb,
+  div.x2lah0s.x1c4vz4f.xdl72j9.x194xeti,
+  div:has(> div > [data-testid="profile-first-initial"]),
+  #pane-side img,
+  #main header img,
+  [data-testid="navbar-item-profile-photo"] img,
+  [data-testid="group-chat-profile-picture"] img,
+  [data-testid="default-contact-refreshed"],
+  [data-testid="default-group-refreshed"],
+  .dialog-avatar,
+  .avatar, .avatar-photo,
+  .bubbles-group-avatar,
+  .Avatar, .avatar-wrapper
+):hover {
+  filter: none !important;
+  transition-delay: 0.25s;
+}
+
+/* Hover reveals the hovered element and — via :hover propagation on
+   ancestors — the whole message bubble / chat row around it.
+   transition-delay 0 on reveal so it never feels "stuck" (research note). */
+html.gb-on.gb-hover :is(
+  /* WhatsApp */
+  .message-in, .message-out,
+  [data-testid="conversation-info-header-chat-title"], [data-testid="cell-frame-title"],
+  [data-testid="cell-frame-secondary"], [data-testid="last-msg-status"],
+  [data-testid="avatar"], .avatar, .peer-avatar, .Avatar,
+  [data-testid="icon-unread-count"], .badge,
+  [data-testid="msg-meta"], [data-testid="quoted-message"],
+  .selectable-text, [data-testid="msg-text"],
+  /* Telegram K */
+  .bubble, .bubble-content-wrapper, .bubble-content,
+  .chatlist-chat, .peer-title, .user-last-message, .dialog-subtitle,
+  .dialog-avatar, .bubbles-group-avatar,
+  .pinned-message, .pinned-container,
+  /* Telegram A */
+  .Message, .message-content-wrapper, .message-content, .text-content,
+  .Chat, .Chat .title, .Chat .last-message,
+  .sender-title,
+  /* Discord */
+  li[class*="messageListItem"],
+  [class*="messageContent"], [class*="imageWrapper"], [class*="messageAttachment"],
+  [class*="repliedMessage"], [class*="username"], [class*="channelName"], [class*="name_"],
+  [class*="numberBadge"], [class*="hiddenVisually"], [class*="timestamp"], img[class*="avatar"],
+  [class*="searchResult"], [class*="searchHeader"],
+  /* Discord v2 */
+  [class*="lineContent"], [class*="embedTitle"], [class*="embedDescription"],
+  [class*="embedAuthor"], [class*="slateTextAreaContainer"],
+  [data-slate-editor="true"], [class*="carouselModal"], [class*="zoomedCarousel"],
+  [class*="videoWrapper"],
+  /* Discord v2.1 — CDN-URL avatar hooks */
+  img[src*="cdn.discordapp.com/avatars/"],
+  img[src*="cdn.discordapp.com/icons/"],
+  img[src*="cdn.discordapp.com/guilds/"],
+  img[src*="cdn.discordapp.com/embed/avatars/"]
+):hover {
+  filter: none !important;
+  transition-delay: 0s;
+}
+
+/* Click-to-reveal (class applied by the content script). */
+html.gb-on.gb-click .gb-revealed,
+html.gb-on.gb-click .gb-revealed :is(
+  .message-in, .message-out,
+  [data-testid="conversation-info-header-chat-title"], [data-testid="cell-frame-title"],
+  [data-testid="cell-frame-secondary"], [data-testid="last-msg-status"],
+  [data-testid="avatar"], .avatar, .peer-avatar, .Avatar,
+  [data-testid="icon-unread-count"], .badge,
+  [data-testid="msg-meta"], [data-testid="quoted-message"],
+  .selectable-text, [data-testid="msg-text"],
+  .bubble, .bubble-content-wrapper, .bubble-content,
+  .chatlist-chat, .peer-title, .user-last-message, .dialog-subtitle,
+  .dialog-avatar, .bubbles-group-avatar,
+  .pinned-message, .pinned-container,
+  .Message, .message-content-wrapper, .message-content, .text-content,
+  .Chat, .Chat .title, .Chat .last-message,
+  .sender-title,
+  /* Discord */
+  li[class*="messageListItem"],
+  [class*="messageContent"], [class*="imageWrapper"], [class*="messageAttachment"],
+  [class*="repliedMessage"], [class*="username"], [class*="channelName"], [class*="name_"],
+  [class*="numberBadge"], [class*="hiddenVisually"], [class*="timestamp"], img[class*="avatar"],
+  [class*="searchResult"], [class*="searchHeader"],
+  /* Discord v2 */
+  [class*="lineContent"], [class*="embedTitle"], [class*="embedDescription"],
+  [class*="embedAuthor"], [class*="slateTextAreaContainer"],
+  [data-slate-editor="true"], [class*="carouselModal"], [class*="zoomedCarousel"],
+  [class*="videoWrapper"],
+  img, video, canvas
+) {
+  filter: none !important;
+}
+
+/* Discord avatar click-reveal: the blur rule lives on
+   html.gb-on.gb-t-avatars :is(img…) at (0,3,2) while the generic
+   `.gb-revealed` self rule above is only (0,3,1) — the blur would win.
+   This explicit rule restores parity. */
+html.gb-on.gb-click :is(
+  img[class*="avatar"],
+  img[src*="cdn.discordapp.com/avatars/"],
+  img[src*="cdn.discordapp.com/icons/"],
+  img[src*="cdn.discordapp.com/guilds/"],
+  img[src*="cdn.discordapp.com/embed/avatars/"]
+).gb-revealed {
+  filter: none !important;
+}
+
+/* Avatars use compound selectors (div[role=...] ._ak8h) whose specificity
+   beats the generic .gb-revealed rule above — they need an explicit,
+   equally specific reveal rule or the blur would win. */
+html.gb-on.gb-click :is(
+  div[role="listitem"] ._ak8h,
+  div[role="button"][class=""] ._ak8h,
+  div[role="dialog"] ._ak8h,
+  header > div[role="button"]:first-child > div,
+  div._amk4 > div[role="button"],
+  div._ahz2,
+  div._ak4m,
+  div.overlay ._ak8h,
+  div.x78zum5.xl56j7k.x1fqp7bg > div[role="button"],
+  div.x1n2onr6.x1oysuqx.x1m3v4wt.x1gryazu.xkrivgy,
+  div.overlay:not([data-animate-media-viewer]) ._ajuf._ajuh > div,
+  div.x1okw0bk.x1w0mnb,
+  div.x2lah0s.x1c4vz4f.xdl72j9.x194xeti,
+  div:has(> div > [data-testid="profile-first-initial"]),
+  #pane-side img,
+  #main header img,
+  [data-testid="navbar-item-profile-photo"] img,
+  [data-testid="group-chat-profile-picture"] img,
+  [data-testid="default-contact-refreshed"],
+  [data-testid="default-group-refreshed"],
+  .dialog-avatar,
+  .avatar, .avatar-photo,
+  .bubbles-group-avatar,
+  .Avatar, .avatar-wrapper
+).gb-revealed,
+html.gb-on.gb-click .gb-revealed :is(
+  div[role="listitem"] ._ak8h,
+  div[role="button"][class=""] ._ak8h,
+  div[role="dialog"] ._ak8h,
+  header > div[role="button"]:first-child > div,
+  div._amk4 > div[role="button"],
+  div._ahz2,
+  div._ak4m,
+  div.overlay ._ak8h,
+  div.x78zum5.xl56j7k.x1fqp7bg > div[role="button"],
+  div.x1n2onr6.x1oysuqx.x1m3v4wt.x1gryazu.xkrivgy,
+  div.overlay:not([data-animate-media-viewer]) ._ajuf._ajuh > div,
+  div.x1okw0bk.x1w0mnb,
+  div.x2lah0s.x1c4vz4f.xdl72j9.x194xeti,
+  div:has(> div > [data-testid="profile-first-initial"]),
+  #pane-side img,
+  #main header img,
+  [data-testid="navbar-item-profile-photo"] img,
+  [data-testid="group-chat-profile-picture"] img,
+  [data-testid="default-contact-refreshed"],
+  [data-testid="default-group-refreshed"],
+  .dialog-avatar,
+  .avatar, .avatar-photo,
+  .bubbles-group-avatar,
+  .Avatar, .avatar-wrapper
+) {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   8. Panic mode & hidden tab — blur whole panes
+   ========================================================================== */
+
+html.gb-on.gb-panic :is(
+  #pane-side,
+  #main,
+  [data-testid="conversation-panel-wrapper"],
+  #column-left,
+  #column-center,
+  #column-right,
+  .chatlist,
+  .chats-container,
+  .dialogs-container,
+  .main-column,
+  /* Discord — main panels (channel sidebar, chat area, member list, servers) */
+  [class*="sidebar"],
+  [class*="chatContent"],
+  [class*="membersWrap"],
+  [class*="guilds"]
+),
+html.gb-on.gb-hidden :is(
+  #pane-side,
+  #main,
+  [data-testid="conversation-panel-wrapper"],
+  #column-left,
+  #column-center,
+  #column-right,
+  .chatlist,
+  .chats-container,
+  .dialogs-container,
+  .main-column,
+  [class*="sidebar"],
+  [class*="chatContent"],
+  [class*="membersWrap"],
+  [class*="guilds"]
+) {
+  filter: blur(var(--gb-panic-blur)) !important;
+}
+
+/* Panic reveals: hovering a pane (or clicking it) shows it again.
+   The pane blur rules use ids (#pane-side, #main) whose specificity beats a
+   plain `.gb-revealed`, so revealed panes need an equally specific rule. */
+html.gb-on.gb-panic.gb-hover :is(
+  #pane-side, #main, [data-testid="conversation-panel-wrapper"],
+  #column-left, #column-center, #column-right,
+  .chatlist, .chats-container, .dialogs-container, .main-column,
+  [class*="sidebar"], [class*="chatContent"], [class*="membersWrap"], [class*="guilds"]
+):hover,
+html.gb-on.gb-panic :is(
+  #pane-side, #main, [data-testid="conversation-panel-wrapper"],
+  #column-left, #column-center, #column-right,
+  .chatlist, .chats-container, .dialogs-container, .main-column,
+  [class*="sidebar"], [class*="chatContent"], [class*="membersWrap"], [class*="guilds"]
+).gb-revealed,
+html.gb-on.gb-hidden :is(
+  #pane-side, #main, [data-testid="conversation-panel-wrapper"],
+  #column-left, #column-center, #column-right,
+  .chatlist, .chats-container, .dialogs-container, .main-column,
+  [class*="sidebar"], [class*="chatContent"], [class*="membersWrap"], [class*="guilds"]
+).gb-revealed,
+html.gb-on.gb-panic.gb-grayscale :is(
+  #pane-side, #main, #column-left, #column-center, #column-right, .chatlist
+).gb-revealed {
+  filter: none !important;
+}
+
+/* ==========================================================================
+   9. Optional grayscale (only on targets that are actually blurred)
+   ========================================================================== */
+
+html.gb-on.gb-grayscale.gb-t-messagesIn .message-in,
+html.gb-on.gb-grayscale.gb-t-messagesOut .message-out {
+  filter: blur(var(--gb-blur)) var(--gb-gray) !important;
+}
+
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesIn) .message-in :is(img, video, canvas, .sticker, .emoji),
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesOut) .message-out :is(img, video, canvas, .sticker, .emoji),
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesIn) .bubble.is-in :is(img, video, canvas, .sticker, .emoji),
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesOut) .bubble.is-out :is(img, video, canvas, .sticker, .emoji),
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesIn) .Message.in :is(img, video, canvas, .sticker),
+html.gb-on.gb-grayscale.gb-t-media:not(.gb-t-messagesOut) .Message.out :is(img, video, canvas, .sticker) {
+  filter: blur(var(--gb-blur)) var(--gb-gray) !important;
+}
+
+html.gb-on.gb-panic.gb-grayscale :is(
+  #pane-side, #main, #column-left, #column-center, #column-right, .chatlist
+) {
+  filter: blur(var(--gb-panic-blur)) grayscale(1) !important;
+}
+
+/* ==========================================================================
+   10. Small safety: blurred text should not be selectable while hidden
+   ========================================================================== */
+
+html.gb-on.gb-t-messagesIn :is(.message-in) .selectable-text,
+html.gb-on.gb-t-messagesOut :is(.message-out) .selectable-text {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.gb-on.gb-hover .message-in:hover .selectable-text,
+html.gb-on.gb-hover .message-out:hover .selectable-text,
+html.gb-on.gb-click .gb-revealed .selectable-text {
+  -webkit-user-select: text;
+  user-select: text;
+}

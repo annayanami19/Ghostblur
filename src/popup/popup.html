@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GhostBlur</title>
+    <link rel="stylesheet" href="../common/ui.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="gb-popup">
+    <header class="gb-header">
+      <div class="gb-brand">
+        <span class="gb-logo" aria-hidden="true">
+          <svg class="gb-logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <defs>
+              <linearGradient id="gb-logo-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6b7dff" />
+                <stop offset="55%" stop-color="#7c5cf6" />
+                <stop offset="100%" stop-color="#5333c7" />
+              </linearGradient>
+              <radialGradient id="gb-logo-aura" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stop-color="#e0e7ff" stop-opacity="0.65" />
+                <stop offset="65%" stop-color="#a5b4fc" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#a5b4fc" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="gb-logo-ghost" x1="24" y1="10" x2="24" y2="36.5" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#e6e9ff" />
+              </linearGradient>
+              <linearGradient id="gb-logo-veil" x1="12" y1="21" x2="36" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.62" />
+                <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.54" />
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.62" />
+              </linearGradient>
+              <linearGradient id="gb-logo-shimmer" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="0.62" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="gb-logo-clip">
+                <path d="M13.5 23.8 C13.5 15.2 18.1 10.5 24 10.5 C29.9 10.5 34.5 15.2 34.5 23.8 L34.5 34.2 C34.5 35.6 32.9 36.4 31.7 35.6 L29.4 34.0 C28.6 33.4 27.5 33.4 26.7 34.0 L25.0 35.3 C24.4 35.8 23.6 35.8 23.0 35.3 L21.3 34.0 C20.5 33.4 19.4 33.4 18.6 34.0 L16.3 35.6 C15.1 36.4 13.5 35.6 13.5 34.2 Z" />
+              </clipPath>
+            </defs>
+            <rect width="48" height="48" rx="13" fill="url(#gb-logo-bg)" />
+            <circle class="gb-logo-aura" cx="24" cy="24" r="18" fill="url(#gb-logo-aura)" />
+            <g class="gb-logo-ghost">
+              <path d="M13.5 23.8 C13.5 15.2 18.1 10.5 24 10.5 C29.9 10.5 34.5 15.2 34.5 23.8 L34.5 34.2 C34.5 35.6 32.9 36.4 31.7 35.6 L29.4 34.0 C28.6 33.4 27.5 33.4 26.7 34.0 L25.0 35.3 C24.4 35.8 23.6 35.8 23.0 35.3 L21.3 34.0 C20.5 33.4 19.4 33.4 18.6 34.0 L16.3 35.6 C15.1 36.4 13.5 35.6 13.5 34.2 Z" fill="url(#gb-logo-ghost)" />
+              <g clip-path="url(#gb-logo-clip)">
+                <g class="gb-logo-veil">
+                  <rect x="11" y="16.2" width="26" height="9.8" rx="3" fill="url(#gb-logo-veil)" />
+                  <line x1="13" y1="19.2" x2="35" y2="19.2" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1" stroke-linecap="round" />
+                  <line x1="15" y1="22.8" x2="33" y2="22.8" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round" />
+                  <rect class="gb-logo-shimmer" x="10" y="15" width="12" height="12" fill="url(#gb-logo-shimmer)" />
+                </g>
+                <g class="gb-logo-eyes">
+                  <ellipse cx="20.4" cy="21.1" rx="1.65" ry="2.1" fill="#2e246b" fill-opacity="0.56" />
+                  <ellipse cx="27.6" cy="21.1" rx="1.65" ry="2.1" fill="#2e246b" fill-opacity="0.56" />
+                </g>
+              </g>
+            </g>
+            <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="12.25" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5" />
+          </svg>
+        </span>
+        <div class="gb-brand-meta">
+          <div class="gb-brand-name">GhostBlur</div>
+          <div class="gb-brand-site" id="siteLabel" data-i18n="popup.siteUnsupported">Not a supported page</div>
+        </div>
+      </div>
+      <div class="gb-header-actions">
+        <span class="gb-pill off" id="statusPill" data-i18n="status.off">Off</span>
+        <button
+          class="gb-icon-btn"
+          id="headerOptionsBtn"
+          type="button"
+          data-i18n-title="popup.allSettings"
+          data-i18n-aria="popup.allSettings"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="gb-unsupported-alert" id="unsupportedAlert" role="alert" hidden>
+      <span class="gb-unsupported-icon" aria-hidden="true">!</span>
+      <p id="unsupportedAlertText" data-i18n="popup.unsupportedAlert">
+        GhostBlur cannot run on browser internal pages or the Chrome Web Store.
+      </p>
+    </div>
+
+    <div class="gb-onboard-wrap" id="customOnboard" hidden>
+      <div class="gb-onboard-card">
+        <h2 class="gb-onboard-title" id="customOnboardTitle">Enable on this site</h2>
+        <p class="gb-onboard-desc" id="customOnboardDesc"></p>
+        <button class="gb-btn primary" id="enableCustomSiteBtn" type="button">Enable</button>
+        <p class="gb-onboard-note" id="customPermissionNote"></p>
+        <p class="gb-onboard-status" id="customOnboardStatus" role="status" hidden></p>
+      </div>
+    </div>
+
+    <div class="gb-tabs-wrap" id="tabsWrap">
+      <div class="gb-tabs" role="tablist" data-i18n-aria="popup.sectionsLabel">
+        <button
+          type="button"
+          class="gb-tab is-active"
+          id="tab-main"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-main"
+          tabindex="0"
+          data-i18n="popup.tabMain"
+        >Main</button>
+        <button
+          type="button"
+          class="gb-tab"
+          id="tab-behavior"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-behavior"
+          tabindex="-1"
+          data-i18n="popup.tabBehavior"
+        >Behavior</button>
+      </div>
+    </div>
+
+    <main id="mainContent">
+      <div class="gb-sheet">
+        <div id="panel-main" class="gb-tabpanel" role="tabpanel" aria-labelledby="tab-main">
+          <section class="gb-section gb-section-controls">
+            <div class="gb-quick-toggles" id="quickToggles">
+              <div class="gb-quick-item" data-i18n-title="popup.extensionEnabledHint">
+                <b data-i18n="popup.extensionEnabled">Extension enabled</b>
+                <label class="gb-switch">
+                  <input type="checkbox" id="enabled" />
+                  <span class="gb-track"></span>
+                </label>
+              </div>
+              <div class="gb-quick-item" id="siteRow" data-i18n-title="popup.siteToggleHint" hidden>
+                <b id="siteToggleLabel" data-i18n="popup.siteToggle">Blur on this site</b>
+                <label class="gb-switch">
+                  <input type="checkbox" id="siteEnabled" />
+                  <span class="gb-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="gb-action-bar" id="actionBar">
+              <button class="gb-btn primary small" id="pickElementBtn" type="button" hidden data-i18n="popup.pickElement" data-i18n-title="popup.pickElementTitle">Pick element</button>
+              <button class="gb-btn small" id="revealAllBtn" type="button" data-i18n="popup.rehide" data-i18n-title="popup.rehideTitle">Re-hide all</button>
+              <button class="gb-btn danger small" id="panicBtn" type="button" data-i18n="popup.panic">Panic mode</button>
+            </div>
+          </section>
+
+          <section class="gb-section gb-section-strength">
+            <div class="gb-section-head gb-strength-head">
+              <h2 class="gb-section-title" data-i18n="popup.strength">Blur strength</h2>
+              <span class="gb-slider-value" id="strengthValue">10 px</span>
+            </div>
+            <div class="gb-slider">
+              <input type="range" id="strength" min="4" max="24" step="1" data-i18n-title="popup.strengthHint" />
+            </div>
+          </section>
+
+          <section class="gb-section gb-section-targets" id="targetsSection">
+            <div class="gb-section-head">
+              <h2 class="gb-section-title" id="targetsTitle" data-i18n="popup.whatToBlur">What to blur</h2>
+              <button class="gb-btn small gb-preset-btn" id="presetBtn" type="button" data-i18n="popup.cyclePreset">Cycle preset</button>
+            </div>
+            <div class="gb-chip-grid" id="targets"></div>
+          </section>
+
+          <section class="gb-section gb-section-custom" id="customSelectorsSection" hidden>
+            <div class="gb-section-head">
+              <h2 class="gb-section-title" id="customSelectorsTitle">Blurred elements</h2>
+              <span class="gb-custom-count" id="customSelectorsCount">0 saved</span>
+            </div>
+            <div class="gb-custom-alert" id="customPermissionBanner" role="alert" hidden>
+              <p id="customPermissionText"></p>
+              <button class="gb-btn small primary" id="regrantPermissionBtn" type="button" data-i18n="popup.customRegrantBtn">Allow again</button>
+            </div>
+            <div class="gb-custom-empty-hint" id="customEmptyHint" hidden>
+              <p id="customEmptyHintText" data-i18n="popup.customSelectorsEmptyHint"></p>
+            </div>
+            <div class="gb-custom-chips" id="customSelectorChips"></div>
+            <p class="gb-custom-note" data-i18n="popup.customPrivacyNote"></p>
+          </section>
+        </div>
+
+        <div id="panel-behavior" class="gb-tabpanel" role="tabpanel" aria-labelledby="tab-behavior" hidden>
+          <section class="gb-section gb-section-behavior">
+            <div class="gb-section-head">
+              <h2 class="gb-section-title" data-i18n="popup.behavior">Behavior</h2>
+            </div>
+            <div id="behaviors"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="gb-footer">
+      <select id="langSelect" class="gb-select" data-i18n-title="popup.language">
+        <option value="auto" data-i18n="lang.auto">Auto (browser)</option>
+        <option value="en" data-i18n="lang.en">English</option>
+        <option value="id" data-i18n="lang.id">Bahasa Indonesia</option>
+      </select>
+      <div class="gb-footer-actions">
+        <button class="gb-btn small" id="resetBtn" type="button" data-i18n="popup.reset">Reset</button>
+        <button class="gb-btn small gb-settings-btn" id="optionsBtn" type="button" data-i18n="popup.allSettings">All settings…</button>
+      </div>
+    </footer>
+
+    <script src="../common/defaults.js"></script>
+    <script src="../common/i18n.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="options.title">GhostBlur — Settings</title>
+    <link rel="stylesheet" href="../common/ui.css" />
+    <link rel="stylesheet" href="options.css" />
+    <!-- The REAL blur engine. options.js fetches this stylesheet at boot and
+         scopes every rule to the preview containers (.gbpv), so the previews
+         blur through the exact same rules the extension applies on the sites
+         — they can never drift from real behaviour, and nothing leaks onto
+         this page's own UI. -->
+
+  </head>
+  <body class="gb-options">
+    <header class="gb-options-header">
+      <div class="gb-brand">
+        <span class="gb-logo" aria-hidden="true">
+          <svg class="gb-logo-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <defs>
+              <linearGradient id="gb-logo-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6b7dff" />
+                <stop offset="55%" stop-color="#7c5cf6" />
+                <stop offset="100%" stop-color="#5333c7" />
+              </linearGradient>
+              <radialGradient id="gb-logo-aura" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stop-color="#e0e7ff" stop-opacity="0.65" />
+                <stop offset="65%" stop-color="#a5b4fc" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="#a5b4fc" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="gb-logo-ghost" x1="24" y1="10" x2="24" y2="36.5" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#e6e9ff" />
+              </linearGradient>
+              <linearGradient id="gb-logo-veil" x1="12" y1="21" x2="36" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6366f1" stop-opacity="0.62" />
+                <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.54" />
+                <stop offset="100%" stop-color="#6366f1" stop-opacity="0.62" />
+              </linearGradient>
+              <linearGradient id="gb-logo-shimmer" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="0.62" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="gb-logo-clip">
+                <path d="M13.5 23.8 C13.5 15.2 18.1 10.5 24 10.5 C29.9 10.5 34.5 15.2 34.5 23.8 L34.5 34.2 C34.5 35.6 32.9 36.4 31.7 35.6 L29.4 34.0 C28.6 33.4 27.5 33.4 26.7 34.0 L25.0 35.3 C24.4 35.8 23.6 35.8 23.0 35.3 L21.3 34.0 C20.5 33.4 19.4 33.4 18.6 34.0 L16.3 35.6 C15.1 36.4 13.5 35.6 13.5 34.2 Z" />
+              </clipPath>
+            </defs>
+            <rect width="48" height="48" rx="13" fill="url(#gb-logo-bg)" />
+            <circle class="gb-logo-aura" cx="24" cy="24" r="18" fill="url(#gb-logo-aura)" />
+            <g class="gb-logo-ghost">
+              <path d="M13.5 23.8 C13.5 15.2 18.1 10.5 24 10.5 C29.9 10.5 34.5 15.2 34.5 23.8 L34.5 34.2 C34.5 35.6 32.9 36.4 31.7 35.6 L29.4 34.0 C28.6 33.4 27.5 33.4 26.7 34.0 L25.0 35.3 C24.4 35.8 23.6 35.8 23.0 35.3 L21.3 34.0 C20.5 33.4 19.4 33.4 18.6 34.0 L16.3 35.6 C15.1 36.4 13.5 35.6 13.5 34.2 Z" fill="url(#gb-logo-ghost)" />
+              <g clip-path="url(#gb-logo-clip)">
+                <g class="gb-logo-veil">
+                  <rect x="11" y="16.2" width="26" height="9.8" rx="3" fill="url(#gb-logo-veil)" />
+                  <line x1="13" y1="19.2" x2="35" y2="19.2" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1" stroke-linecap="round" />
+                  <line x1="15" y1="22.8" x2="33" y2="22.8" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round" />
+                  <rect class="gb-logo-shimmer" x="10" y="15" width="12" height="12" fill="url(#gb-logo-shimmer)" />
+                </g>
+                <g class="gb-logo-eyes">
+                  <ellipse cx="20.4" cy="21.1" rx="1.65" ry="2.1" fill="#2e246b" fill-opacity="0.56" />
+                  <ellipse cx="27.6" cy="21.1" rx="1.65" ry="2.1" fill="#2e246b" fill-opacity="0.56" />
+                </g>
+              </g>
+            </g>
+            <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="12.25" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5" />
+          </svg>
+        </span>
+        <div>
+          <h1>GhostBlur</h1>
+          <p class="gb-subtitle" data-i18n="options.subtitle">Privacy blur for WhatsApp, Telegram, Discord &amp; custom sites</p>
+        </div>
+      </div>
+      <div class="gb-header-actions">
+        <span class="gb-pill off" id="statusPill" data-i18n="status.off">Off</span>
+        <label class="gb-switch" title="Master switch" data-i18n-title="options.masterSwitchTitle">
+          <input type="checkbox" id="enabled" />
+          <span class="gb-track"></span>
+        </label>
+      </div>
+    </header>
+
+    <main class="gb-options-main">
+      <!-- Sidebar menu: one item per group; clicking scrolls to the group,
+           scroll-spy (options.js) highlights the section in view. -->
+      <nav class="gb-nav" aria-label="Settings sections">
+        <a class="gb-nav-item" href="#gb-sec-general" data-i18n="options.general">General</a>
+        <a class="gb-nav-item" href="#gb-sec-behavior" data-i18n="popup.behavior">Behavior</a>
+        <a class="gb-nav-item" href="#gb-sec-targets" data-i18n="options.targetsGeneral">What to blur — WhatsApp &amp; Telegram</a>
+        <a class="gb-nav-item" href="#gb-sec-targets-discord" data-i18n="options.targetsDiscord">What to blur — Discord</a>
+        <a class="gb-nav-item" href="#siteWhatsapp">WhatsApp Web</a>
+        <a class="gb-nav-item" href="#siteTelegram">Telegram Web</a>
+        <a class="gb-nav-item" href="#siteDiscord">Discord Web</a>
+        <a class="gb-nav-item" id="gb-nav-custom-sites" href="#gb-sec-custom-sites" data-i18n="options.customSites">Custom sites</a>
+        <a class="gb-nav-item" href="#gb-sec-privacy" data-i18n="options.privacyExtras">Privacy extras</a>
+        <a class="gb-nav-item" href="#gb-sec-backup" data-i18n="options.backup">Backup &amp; sync</a>
+        <a class="gb-nav-item" href="#gb-sec-shortcuts" data-i18n="options.shortcuts">Keyboard shortcuts</a>
+        <a class="gb-nav-item" href="#gb-sec-guide" data-i18n="options.guide">Guide</a>
+        <a class="gb-nav-item" href="#gb-sec-about" data-i18n="options.about">About</a>
+      </nav>
+
+      <!-- ONE card: every group below is a band inside this sheet, separated
+           by hairline dividers (options.css: .gb-section + .gb-section). -->
+      <section class="gb-sheet">
+        <!-- ============ General ============ -->
+        <section class="gb-section" id="gb-sec-general">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.general">General</h2>
+          </div>
+
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="popup.strength">Blur strength</b>
+              <small data-i18n="options.strengthHint">Applied to messages, media and every other target.</small>
+            </div>
+            <span class="gb-slider-value" id="strengthValue">10 px</span>
+          </div>
+          <div class="gb-slider">
+            <input type="range" id="strength" min="4" max="24" step="1" />
+          </div>
+
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.language">Language</b>
+              <small data-i18n="options.languageHint">Used in the popup, this page and the right-click menu.</small>
+            </div>
+            <select id="langSelect" class="gb-select">
+              <option value="auto" data-i18n="lang.auto">Auto (browser)</option>
+              <option value="en" data-i18n="lang.en">English</option>
+              <option value="id" data-i18n="lang.id">Bahasa Indonesia</option>
+            </select>
+          </div>
+
+          <div class="gb-btn-row" style="margin-top: 12px">
+            <button class="gb-btn" data-preset="light" type="button">Light</button>
+            <button class="gb-btn" data-preset="standard" type="button">Standard</button>
+            <button class="gb-btn" data-preset="paranoid" type="button">Paranoid</button>
+          </div>
+        </section>
+
+        <!-- ============ Behavior ============ -->
+        <section class="gb-section" id="gb-sec-behavior">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="popup.behavior">Behavior</h2>
+          </div>
+          <div id="behaviors"></div>
+        </section>
+
+        <!-- ============ Targets ============ -->
+        <section class="gb-section" id="gb-sec-targets">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.targetsGeneral">What to blur — WhatsApp &amp; Telegram</h2>
+            <button class="gb-btn small" id="allOnBtn" type="button" data-i18n="options.allOn">All on</button>
+          </div>
+          <div class="gb-grid-2" id="targets"></div>
+
+          <!-- Live previews for both general sites, wired to the toggles
+               above through the REAL engine rules (options.js injects a
+               content.css copy scoped to .gbpv). The mockups deliberately
+               wear the hook classes from content.css — do not rename them
+               or reuse them outside the preview containers. -->
+          <div class="gb-pv-block">
+            <div class="gb-pv-label" data-i18n="options.previewLive">Live preview</div>
+            <div class="gb-preview-row">
+              <figure class="gb-preview-item">
+                <figcaption class="gb-preview-site">
+                  <span data-i18n="options.previewWA">WhatsApp</span>
+                  <!-- Same setting as the popup's "Blur on this site" button
+                       (settings.sites.whatsapp.enabled); renderSites() keeps
+                       it in sync with the per-site section switch below. -->
+                  <label class="gb-switch gb-pv-switch" title="Blur on this site" data-i18n-title="popup.siteToggle">
+                    <input type="checkbox" id="pv-enabled-whatsapp" />
+                    <span class="gb-track"></span>
+                  </label>
+                </figcaption>
+                <div class="gb-preview gbpv gb-pv-wa" id="preview-wa" aria-label="Live blur preview — WhatsApp" data-i18n-aria="options.previewAriaWA">
+                  <span class="gb-pv-offtag" data-i18n="options.previewOff">off</span>
+                  <!-- WhatsApp Web (light theme look). `.chatlist` is a
+                       WhatsApp pane hook: panic mode blurs the whole sample.
+                       Hook classes (data-testid, .message-in/.message-out,
+                       .selectable-text, .avatar) MUST stay — the engine
+                       blurs through them. -->
+                  <div class="chatlist">
+                    <div class="gb-pv-wa-app">
+                      <aside class="gb-pv-wa-side">
+                        <div class="gb-pv-wa-sidehead">
+                          <div class="gb-pv-avatar gb-pv-avatar-sm avatar" data-testid="default-contact-refreshed" aria-hidden="true"></div>
+                          <span class="gb-pv-wa-appname">WhatsApp</span>
+                          <span class="gb-pv-wa-sideicons" aria-hidden="true">⋯</span>
+                        </div>
+                        <div class="gb-pv-wa-search" aria-hidden="true">Cari atau mulai chat baru</div>
+                        <div class="gb-pv-row gb-pv-wa-row is-active" data-testid="cell-frame-container">
+                          <div class="gb-pv-avatar avatar" data-testid="default-contact-refreshed" aria-hidden="true"></div>
+                          <div class="gb-pv-meta">
+                            <span class="gb-pv-title gb-pv-name" data-pv-group="wa-contact" data-testid="cell-frame-title">Budi Santoso</span>
+                            <span class="gb-pv-sub" data-testid="cell-frame-secondary">Transfer sudah saya kirim ya…</span>
+                          </div>
+                          <div class="gb-pv-wa-rowend">
+                            <span class="gb-pv-wa-rowtime">19:44</span>
+                            <span class="gb-pv-badge" data-testid="icon-unread-count">3</span>
+                          </div>
+                        </div>
+                        <div class="gb-pv-row gb-pv-wa-row" data-testid="cell-frame-container">
+                          <div class="gb-pv-avatar avatar" data-testid="default-contact-refreshed" aria-hidden="true"></div>
+                          <div class="gb-pv-meta">
+                            <span class="gb-pv-title gb-pv-name" data-pv-group="wa-2" data-testid="cell-frame-title">Rina</span>
+                            <span class="gb-pv-sub" data-testid="cell-frame-secondary">Oke, nanti kita lanjut ya</span>
+                          </div>
+                          <div class="gb-pv-wa-rowend"><span class="gb-pv-wa-rowtime">18:02</span></div>
+                        </div>
+                        <div class="gb-pv-row gb-pv-wa-row" data-testid="cell-frame-container">
+                          <div class="gb-pv-avatar avatar" data-testid="default-contact-refreshed" aria-hidden="true"></div>
+                          <div class="gb-pv-meta">
+                            <span class="gb-pv-title gb-pv-name" data-pv-group="wa-3" data-testid="cell-frame-title">Komplek Info</span>
+                            <span class="gb-pv-sub" data-testid="cell-frame-secondary">Pak RT: koordinasi jam 8 besok pagi</span>
+                          </div>
+                          <div class="gb-pv-wa-rowend"><span class="gb-pv-wa-rowtime">Selasa</span></div>
+                        </div>
+                      </aside>
+                      <section class="gb-pv-wa-chat">
+                        <div class="gb-pv-wa-head">
+                          <div class="gb-pv-avatar gb-pv-avatar-sm avatar" data-testid="default-contact-refreshed" aria-hidden="true"></div>
+                          <div class="gb-pv-meta">
+                            <span class="gb-pv-title gb-pv-name" data-pv-group="wa-contact" data-testid="conversation-info-header-chat-title">Budi Santoso</span>
+                            <span class="gb-pv-status">online</span>
+                          </div>
+                          <span class="gb-pv-wa-sideicons" aria-hidden="true">⋯</span>
+                        </div>
+                        <div class="gb-pv-wa-body">
+                          <span class="gb-pv-wa-day">HARI INI</span>
+                          <div class="gb-pv-in message-in">
+                            <div class="gb-pv-bubble" data-testid="msg-container">
+                              <div class="gb-pv-quoted" data-testid="quoted-message">Transfer ke 1234567890</div>
+                              <span class="selectable-text" data-testid="msg-text">Iya, ini transfer sudah saya kirim. Mohon dicek ya 🙏</span>
+                              <div class="gb-pv-time" data-testid="msg-meta">19:42</div>
+                            </div>
+                          </div>
+                          <div class="gb-pv-out message-out">
+                            <div class="gb-pv-bubble" data-testid="msg-container">
+                              <span class="selectable-text" data-testid="msg-text">Sudah masuk, makasih! 🙌</span>
+                              <div class="gb-pv-img" data-testid="msgImage" role="img" aria-label="Photo attachment"></div>
+                              <div class="gb-pv-time" data-testid="msg-meta">19:44 <span class="gb-pv-ticks" data-testid="msg-dblcheck">✓✓</span></div>
+                            </div>
+                          </div>
+                          <div class="gb-pv-in message-in">
+                            <div class="gb-pv-bubble" data-testid="msg-container">
+                              <span class="selectable-text" data-testid="msg-text">Sama-sama! Hati-hati di jalan ya</span>
+                              <div class="gb-pv-time" data-testid="msg-meta">19:45</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="gb-pv-wa-compose" aria-hidden="true">
+                          <span class="gb-pv-wa-plus">+</span>
+                          <span class="gb-pv-wa-composeinput">Ketik pesan</span>
+                          <span class="gb-pv-wa-send"></span>
+                        </div>
+                      </section>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+
+              <figure class="gb-preview-item">
+                <figcaption class="gb-preview-site">
+                  <span data-i18n="options.previewTG">Telegram</span>
+                  <label class="gb-switch gb-pv-switch" title="Blur on this site" data-i18n-title="popup.siteToggle">
+                    <input type="checkbox" id="pv-enabled-telegram" />
+                    <span class="gb-track"></span>
+                  </label>
+                </figcaption>
+                <div class="gb-preview gbpv gb-pv-tg" id="preview-tg" aria-label="Live blur preview — Telegram" data-i18n-aria="options.previewAriaTG">
+                  <span class="gb-pv-offtag" data-i18n="options.previewOff">off</span>
+                  <!-- Telegram Web K (light theme look). Hook classes mirror
+                       the site; `.dialogs-container` / `.chats-container` are
+                       the panic panes. -->
+                  <div class="gb-pv-tg-app">
+                    <aside class="dialogs-container gb-pv-tg-list">
+                      <div class="gb-pv-tg-search" aria-hidden="true">Search</div>
+                      <div class="chatlist-chat gb-pv-tg-row is-active">
+                        <div class="gb-pv-avatar gb-pv-avatar-sm dialog-avatar" aria-hidden="true"></div>
+                        <div class="gb-pv-meta">
+                          <span class="gb-pv-title peer-title gb-pv-name" data-pv-group="tg-1">Sinta Rahma</span>
+                          <span class="gb-pv-sub user-last-message">Sudah beres semua 🙌</span>
+                        </div>
+                        <div class="gb-pv-tg-rowend">
+                          <span class="gb-pv-tg-rowtime">19:44</span>
+                          <span class="gb-pv-badge badge unread">2</span>
+                        </div>
+                      </div>
+                      <div class="chatlist-chat gb-pv-tg-row">
+                        <div class="gb-pv-avatar gb-pv-avatar-sm dialog-avatar" aria-hidden="true"></div>
+                        <div class="gb-pv-meta">
+                          <span class="gb-pv-title peer-title gb-pv-name" data-pv-group="tg-2">Dina Ayu</span>
+                          <span class="gb-pv-sub user-last-message">Oke, nanti kubalas 🙏</span>
+                        </div>
+                        <div class="gb-pv-tg-rowend"><span class="gb-pv-tg-rowtime">19:12</span></div>
+                      </div>
+                      <div class="chatlist-chat gb-pv-tg-row">
+                        <div class="gb-pv-avatar gb-pv-avatar-sm dialog-avatar" aria-hidden="true"></div>
+                        <div class="gb-pv-meta">
+                          <span class="gb-pv-title peer-title gb-pv-name" data-pv-group="tg-4">Kantor Pusat</span>
+                          <span class="gb-pv-sub user-last-message">Rian: laporan mingguan sudah diunggah</span>
+                        </div>
+                        <div class="gb-pv-tg-rowend"><span class="gb-pv-tg-rowtime">Selasa</span></div>
+                      </div>
+                    </aside>
+                    <section class="chats-container gb-pv-tg-chat">
+                      <div class="gb-pv-tg-head">
+                        <div class="gb-pv-avatar gb-pv-avatar-sm dialog-avatar" aria-hidden="true"></div>
+                        <div class="gb-pv-meta">
+                          <span class="gb-pv-title peer-title gb-pv-name" data-pv-group="tg-3">Sinta Rahma</span>
+                          <span class="gb-pv-tg-status">online</span>
+                        </div>
+                      </div>
+                      <div class="gb-pv-tg-body">
+                        <div class="gb-pv-tg-bubble bubble is-in">
+                          <div class="gb-pv-tg-reply reply">Rapat pindah jam 2?</div>
+                          <div class="message">Rapat pindah jam 2 ya</div>
+                          <div class="gb-pv-time time">19:42</div>
+                        </div>
+                        <div class="gb-pv-tg-bubble bubble is-out">
+                          <div class="message">Sudah kuubah di kalender 👍</div>
+                          <div class="gb-pv-img gb-pv-img-tg media-photo" role="img" aria-label="Photo attachment"></div>
+                          <div class="gb-pv-time time">19:44</div>
+                        </div>
+                        <div class="gb-pv-tg-bubble bubble is-in">
+                          <div class="message">Terima kasih! Sampai nanti</div>
+                          <div class="gb-pv-time time">19:45</div>
+                        </div>
+                      </div>
+                      <div class="gb-pv-tg-compose" aria-hidden="true">Tulis pesan…</div>
+                    </section>
+                  </div>
+                </div>
+              </figure>
+            </div>
+            <p class="gb-hint" style="margin-top: 6px" data-i18n="options.previewHint">
+              The previews run the real blur engine — every toggle above, the strength slider and panic mode react
+              instantly. Hover a blurred part to peek; with click-to-reveal on, click reveals it until Esc.
+              “Search results” and “Custom selectors” only appear on the real sites.
+            </p>
+          </div>
+        </section>
+
+        <!-- ============ Targets: Discord ============ -->
+        <section class="gb-section" id="gb-sec-targets-discord">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.targetsDiscord">What to blur — Discord</h2>
+            <button class="gb-btn small" id="discordAllOnBtn" type="button" data-i18n="options.allOn">All on</button>
+          </div>
+          <div class="gb-grid-2" id="targetsDiscord"></div>
+
+          <!-- Discord preview, wired to the Discord toggles above. Same
+               hook-class discipline as the WhatsApp/Telegram mockups;
+               images are data-URI so the preview works offline. -->
+          <div class="gb-pv-block">
+            <div class="gb-pv-label" data-i18n="options.previewLive">Live preview</div>
+            <div class="gb-preview-row">
+              <figure class="gb-preview-item">
+                <figcaption class="gb-preview-site">
+                  <span data-i18n="options.previewDiscord">Discord</span>
+                  <label class="gb-switch gb-pv-switch" title="Blur on this site" data-i18n-title="popup.siteToggle">
+                    <input type="checkbox" id="pv-enabled-discord" />
+                    <span class="gb-track"></span>
+                  </label>
+                </figcaption>
+                <div class="gb-preview gbpv gb-pv-disc" id="preview-disc" aria-label="Live blur preview — Discord" data-i18n-aria="options.previewAriaDiscord">
+                  <span class="gb-pv-offtag" data-i18n="options.previewOff">off</span>
+                  <!-- Discord hook classes (stable prefixes). `.guilds_pv`,
+                       `.sidebar_pv` and `.chatContent_pv` are the panic panes;
+                       the svg-mask account avatar exercises the same hover
+                       path as the real self-account panel. -->
+                  <div class="gb-pv-disc-cols">
+                    <div class="guilds_pv gb-pv-disc-rail">
+                      <div class="gb-pv-disc-add" aria-hidden="true">+</div>
+                      <div class="wrapper_d1" role="treeitem" data-list-item-id="guildsnav___pv1">
+                        <span class="hiddenVisually_pv">11 mentions, server utama</span>
+                        <img class="icon_d1 avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235865f2'/%3E%3Ccircle cx='16' cy='13' r='5' fill='%23ffffff'/%3E%3Cpath d='M8 28a8 8 0 0 1 16 0z' fill='%23ffffff'/%3E%3C/svg%3E" alt="" width="30" height="30" />
+                      </div>
+                      <div class="wrapper_d1" role="treeitem" data-list-item-id="guildsnav___pv2">
+                        <img class="icon_d1 avatar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322a55a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffffff'/%3E%3C/svg%3E" alt="" width="30" height="30" />
+                      </div>
+                    </div>
+                    <div class="sidebar_pv gb-pv-disc-side">
+                      <div class="gb-pv-disc-servername">Server Utama</div>
+                      <div class="gb-pv-disc-head">kanal teks</div>
+                      <div class="gb-pv-disc-row is-active" data-list-item-id="channels___pv1"><div class="name_d1">#umum</div></div>
+                      <div class="gb-pv-disc-row" data-list-item-id="channels___pv2"><div class="name_d1">#proyek</div></div>
+                      <div class="gb-pv-disc-row" data-list-item-id="channels___pv3"><div class="name_d1 gb-pv-name" data-pv-group="dc-ch3">#acak</div></div>
+                      <div class="gb-pv-disc-head">pesan langsung</div>
+                      <div class="privateChannels_pv">
+                        <div class="gb-pv-disc-row" data-list-item-id="private-channels-uid_18___pv3">
+                          <div class="name_d1 gb-pv-name" data-pv-group="dc-dm">Budi</div>
+                          <div class="lineContent_d1">transfer sudah masuk…</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="chatContent_pv gb-pv-disc-chat">
+                      <div class="gb-pv-disc-chanhead" aria-hidden="true">
+                        <b>#umum</b>
+                        <span class="gb-pv-disc-chandesc">Ruang diskusi umum — jangan spam</span>
+                        <span class="gb-pv-disc-headicons">⋯</span>
+                      </div>
+                      <ol class="gb-pv-disc-msgs">
+                        <li class="messageListItem_d1">
+                          <img class="avatar_d1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23bfdbfe'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%23f5c9a0'/%3E%3Ccircle cx='13.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Ccircle cx='18.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Cpath d='M6 30a10 10 0 0 1 20 0z' fill='%237c3aed'/%3E%3C/svg%3E" alt="" width="26" height="26" />
+                          <div class="gb-pv-disc-msgbody">
+                            <span class="username_d1 gb-pv-name" data-pv-group="dc-1">Rina</span>
+            <span class="timestamp_d1">19:42</span>
+                            <div class="markup_d1 messageContent_d1">Halo, laporan bulanan sudah kusiapkan ya</div>
+                          </div>
+                        </li>
+                        <li class="messageListItem_d1">
+                          <img class="avatar_d1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fde68a'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%23f5c9a0'/%3E%3Ccircle cx='13.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Ccircle cx='18.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Cpath d='M6 30a10 10 0 0 1 20 0z' fill='%230ea5e9'/%3E%3C/svg%3E" alt="" width="26" height="26" />
+                          <div class="gb-pv-disc-msgbody">
+                            <span class="username_d1 gb-pv-name" data-pv-group="dc-2">Budi</span>
+            <span class="timestamp_d1">19:44</span>
+                            <div class="repliedMessage_d1">↪ membalas Rina — laporan bulanan</div>
+                            <div class="markup_d1 messageContent_d1">Mantap! Ini cuplikan dashboard-nya</div>
+                            <div class="imageWrapper_d1" role="img" aria-label="Image attachment"></div>
+                            <div class="gb-pv-disc-embed">
+                              <span class="embedAuthor_d1">Dashboard Harian</span>
+                              <span class="embedTitle_d1">Ringkasan metrik</span>
+                              <div class="embedDescription_d1">Pengunjung naik 12% dibanding bulan lalu.</div>
+                            </div>
+                          </div>
+                        </li>
+                        <li class="messageListItem_d1">
+                          <img class="avatar_d1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23d1fae5'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%23f5c9a0'/%3E%3Ccircle cx='13.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Ccircle cx='18.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Cpath d='M6 30a10 10 0 0 1 20 0z' fill='%23e11d48'/%3E%3C/svg%3E" alt="" width="26" height="26" />
+                          <div class="gb-pv-disc-msgbody">
+                            <span class="username_d1 gb-pv-name" data-pv-group="dc-3">Chandra</span>
+                            <span class="timestamp_d1">19:46</span>
+                            <div class="markup_d1 messageContent_d1">Siap, kucheck sekarang ya</div>
+                          </div>
+                        </li>
+                      </ol>
+                      <div class="channelTextArea_d1 gb-pv-disc-composer">
+                        <span class="gb-pv-disc-plus" aria-hidden="true">+</span>
+                        <div class="slate_d1" data-slate-editor="true">Kirim pesan ke #umum</div>
+                        <span class="gb-pv-disc-composericons" aria-hidden="true"><i></i><i></i></span>
+                      </div>
+                      <div class="gb-pv-disc-panel">
+                        <div class="wrapper_pv">
+                          <svg class="mask_pv" width="26" height="26" aria-hidden="true">
+                            <foreignObject x="0" y="0" width="26" height="26">
+                              <div class="avatarStack_pv">
+                                <img class="avatar_d2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e0f2fe'/%3E%3Ccircle cx='16' cy='12' r='6' fill='%23f5c9a0'/%3E%3Ccircle cx='13.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Ccircle cx='18.5' cy='11' r='0.9' fill='%233f3f46'/%3E%3Cpath d='M6 30a10 10 0 0 1 20 0z' fill='%237c3aed'/%3E%3C/svg%3E" alt="" width="26" height="26" />
+                              </div>
+                            </foreignObject>
+                            <rect class="pointerEvents_pv" x="0" y="0" width="26" height="26" fill="transparent" style="pointer-events: all;"></rect>
+                          </svg>
+                          <span class="gb-pv-disc-username gb-pv-name" data-pv-group="dc-self">Abdil</span>
+                          <span class="gb-pv-disc-panelicons" aria-hidden="true"><i></i><i></i><i></i></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+            </div>
+            <p class="gb-hint" style="margin-top: 6px" data-i18n="options.previewHintDiscord">
+              Discord preview uses the stable prefix hooks (messageListItem, name_, username, …). Best-effort
+              hooks can drift when Discord redesigns its DOM.
+            </p>
+          </div>
+        </section>
+
+        <!-- ============ Sites ============ -->
+        <section class="gb-section" id="siteWhatsapp">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title">WhatsApp Web</h2>
+            <label class="gb-switch">
+              <input type="checkbox" id="site-whatsapp-enabled" />
+              <span class="gb-track"></span>
+            </label>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.strengthOverride">Strength override</b>
+              <small data-i18n="options.strengthOverrideHint">0 = use the global strength.</small>
+            </div>
+            <span class="gb-slider-value" id="site-whatsapp-value">global</span>
+          </div>
+          <div class="gb-slider">
+            <input type="range" id="site-whatsapp-strength" min="0" max="24" step="1" />
+          </div>
+          <div class="gb-row" style="margin-top: 6px">
+            <div class="gb-row-label">
+              <b data-i18n="target.custom">Custom selectors</b>
+              <small data-i18n="options.customSelectorsHint">One CSS selector per line. Blurred, and revealed on hover/click like everything else.</small>
+            </div>
+          </div>
+          <div class="gb-btn-row gb-picker-row">
+            <button class="gb-btn small" id="site-whatsapp-pick" type="button" data-i18n="options.pickElement">Pick element</button>
+            <span class="gb-hint gb-picker-hint" id="site-whatsapp-pick-status" role="status"></span>
+          </div>
+          <div class="gb-sel-mount" id="site-whatsapp-selectors" data-builtin-selectors="whatsapp"></div>
+        </section>
+
+        <section class="gb-section" id="siteTelegram">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title">Telegram Web</h2>
+            <label class="gb-switch">
+              <input type="checkbox" id="site-telegram-enabled" />
+              <span class="gb-track"></span>
+            </label>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.strengthOverride">Strength override</b>
+              <small data-i18n="options.strengthOverrideHint">0 = use the global strength.</small>
+            </div>
+            <span class="gb-slider-value" id="site-telegram-value">global</span>
+          </div>
+          <div class="gb-slider">
+            <input type="range" id="site-telegram-strength" min="0" max="24" step="1" />
+          </div>
+          <div class="gb-row" style="margin-top: 6px">
+            <div class="gb-row-label">
+              <b data-i18n="target.custom">Custom selectors</b>
+              <small data-i18n="options.customSelectorsHint">One CSS selector per line. Blurred, and revealed on hover/click like everything else.</small>
+            </div>
+          </div>
+          <div class="gb-btn-row gb-picker-row">
+            <button class="gb-btn small" id="site-telegram-pick" type="button" data-i18n="options.pickElement">Pick element</button>
+            <span class="gb-hint gb-picker-hint" id="site-telegram-pick-status" role="status"></span>
+          </div>
+          <div class="gb-sel-mount" id="site-telegram-selectors" data-builtin-selectors="telegram"></div>
+        </section>
+
+        <section class="gb-section" id="siteDiscord">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title">Discord Web</h2>
+            <label class="gb-switch">
+              <input type="checkbox" id="site-discord-enabled" />
+              <span class="gb-track"></span>
+            </label>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.strengthOverride">Strength override</b>
+              <small data-i18n="options.strengthOverrideHint">0 = use the global strength.</small>
+            </div>
+            <span class="gb-slider-value" id="site-discord-value">global</span>
+          </div>
+          <div class="gb-slider">
+            <input type="range" id="site-discord-strength" min="0" max="24" step="1" />
+          </div>
+          <div class="gb-row" style="margin-top: 6px">
+            <div class="gb-row-label">
+              <b data-i18n="target.custom">Custom selectors</b>
+              <small data-i18n="options.customSelectorsHint">One CSS selector per line. Blurred, and revealed on hover/click like everything else.</small>
+            </div>
+          </div>
+          <div class="gb-btn-row gb-picker-row">
+            <button class="gb-btn small" id="site-discord-pick" type="button" data-i18n="options.pickElement">Pick element</button>
+            <span class="gb-hint gb-picker-hint" id="site-discord-pick-status" role="status"></span>
+          </div>
+          <div class="gb-sel-mount" id="site-discord-selectors" data-builtin-selectors="discord"></div>
+        </section>
+
+        <!-- ============ Custom sites ============ -->
+        <section class="gb-section" id="gb-sec-custom-sites">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.customSites">Custom sites</h2>
+            <span class="gb-custom-count" id="customSitesCount">0 / 30 sites</span>
+          </div>
+          <p class="gb-hint" style="margin-top: 0" data-i18n="options.customSitesHint">
+            Enable GhostBlur on other websites using custom selectors. Chrome asks permission per domain; built-in chat sites above stay unchanged.
+          </p>
+          <div class="gb-custom-add-row">
+            <input
+              class="gb-input"
+              id="customSiteInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              data-i18n-placeholder="options.customSitePlaceholder"
+              placeholder="e.g. github.com or https://app.slack.com"
+            />
+            <button class="gb-btn primary small" id="addCustomSiteBtn" type="button" data-i18n="options.addCustomSite">Add site</button>
+          </div>
+          <p class="gb-custom-form-status" id="customSiteStatus" role="status" hidden></p>
+          <div id="customSitesList" class="gb-custom-sites-list"></div>
+        </section>
+
+        <!-- ============ Privacy extras ============ -->
+        <section class="gb-section" id="gb-sec-privacy">
+          <h2 class="gb-section-title" data-i18n="options.privacyExtras">Privacy extras</h2>
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.tabTitle">Replacement tab title</b>
+              <small data-i18n="options.tabTitleHint">Shown while “Hide unread count in tab title" is on. Empty = use the site’s neutral name.</small>
+            </div>
+          </div>
+          <input class="gb-input" id="titleText" type="text" maxlength="60" placeholder="e.g. Inbox" data-i18n-placeholder="options.tabTitlePlaceholder" />
+          <p class="gb-hint">
+            <span data-i18n="options.titleProtectNote">WhatsApp and Telegram keep rewriting the tab title with the contact name and unread count.
+            GhostBlur fights back twice: the content script observes the title element, and a page-context
+            hook swallows programmatic</span> <code>document.title = …</code> <span data-i18n="options.titleProtectNoteTail">writes.</span>
+          </p>
+        </section>
+
+        <!-- ============ Data ============ -->
+        <section class="gb-section" id="gb-sec-backup">
+          <h2 class="gb-section-title" data-i18n="options.backup">Backup &amp; sync</h2>
+          <p class="gb-hint" style="margin-top: 0">
+            <span data-i18n="options.backupHint1">Settings live in</span> <code>chrome.storage.sync</code><span data-i18n="options.backupHint2">, so they follow your Chrome profile.
+            Export writes a small JSON file you can import on another machine.</span>
+          </p>
+          <div class="gb-btn-row">
+            <button class="gb-btn" id="exportBtn" type="button" data-i18n="options.export">Export settings</button>
+            <button class="gb-btn" id="importBtn" type="button" data-i18n="options.import">Import settings</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden />
+            <button class="gb-btn danger" id="resetBtn" type="button" data-i18n="options.resetAll">Reset everything</button>
+          </div>
+          <p class="gb-hint" id="dataStatus" role="status"></p>
+        </section>
+
+        <!-- ============ Shortcuts ============ -->
+        <section class="gb-section" id="gb-sec-shortcuts">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.shortcuts">Keyboard shortcuts</h2>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label"><b data-i18n="options.shortcutGlobal">Toggle globally</b><small data-i18n="options.shortcutDefaultB">Default: Alt+Shift+B</small></div>
+            <span class="gb-pill">Alt+Shift+B</span>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label"><b data-i18n="options.shortcutSite">Toggle current site</b><small data-i18n="options.shortcutDefaultS">Default: Alt+Shift+S</small></div>
+            <span class="gb-pill">Alt+Shift+S</span>
+          </div>
+          <div class="gb-row">
+            <div class="gb-row-label"><b data-i18n="options.shortcutPanic">Panic mode</b><small data-i18n="options.shortcutDefaultP">Default: Alt+Shift+P</small></div>
+            <span class="gb-pill">Alt+Shift+P</span>
+          </div>
+          <div class="gb-btn-row" style="margin-top: 10px">
+            <button class="gb-btn" id="shortcutsBtn" type="button" data-i18n="options.changeShortcuts">Change shortcuts…</button>
+          </div>
+          <p class="gb-hint" data-i18n="options.shortcutsHint">
+            Shortcuts only work on supported pages. While panic mode is on, everything is blurred —
+            hover a pane or click it to peek.
+          </p>
+        </section>
+
+        <!-- ============ Guide ============ -->
+        <section class="gb-section" id="gb-sec-guide">
+          <div class="gb-section-head">
+            <h2 class="gb-section-title" data-i18n="options.guide">Guide</h2>
+          </div>
+          <div class="gb-guide-list">
+            <details class="gb-guide-item" name="gb-guide" open>
+              <summary data-i18n="guide.sitesTitle">1. Supported sites &amp; quick presets</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.sitesBody">
+                  GhostBlur runs only on WhatsApp Web (web.whatsapp.com), Telegram Web (web.telegram.org), and Discord Web (discord.com). On other websites the popup disables its controls and shows a notice, while this Settings page stays accessible anytime. Use Light, Standard, or Paranoid presets in General (or the popup) to switch privacy intensity in one click.
+                </p>
+              </div>
+            </details>
+
+            <details class="gb-guide-item" name="gb-guide">
+              <summary data-i18n="guide.peekTitle">2. Peeking at blurred messages</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.peekBody">
+                  Hover over any blurred message, photo, name, or avatar to peek temporarily (when Reveal on hover is on). With Click to reveal enabled, clicking a blurred item keeps it visible until you press Esc or click Re-hide all in the popup. You can also turn on Reveal all on app hover to unblur the whole window while your cursor is inside it.
+                </p>
+              </div>
+            </details>
+
+            <details class="gb-guide-item" name="gb-guide">
+              <summary data-i18n="guide.pickerTitle">3. Blurring extra elements with Element Picker</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.pickerIntro">
+                  If a site updates its layout or you want to hide an extra area (stickers, side panels, profile bio):
+                </p>
+                <ol class="gb-guide-steps">
+                  <li data-i18n="guide.pickerStep1">Click Pick element from the popup, the per-site section here, or the floating panel.</li>
+                  <li data-i18n="guide.pickerStep2">Move your cursor over the element you want to blur. Click Parent if you need to widen the selection.</li>
+                  <li data-i18n="guide.pickerStep3">Click the element (or press Add) to save a stable CSS selector into Custom selectors and blur it immediately.</li>
+                  <li data-i18n="guide.pickerStep4">Press Esc or click Done when finished.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="gb-guide-item" name="gb-guide">
+              <summary data-i18n="guide.panelTitle">4. Quick access via the Custom selector panel</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.panelBody">
+                  Turn on Custom selector panel under Behavior (off by default) to show a compact floating panel on supported sites. From there you can launch Element Picker in one click and view or remove saved selectors without opening the extension popup. Enable Allow dragging selector panel to move it anywhere in real time; turn it off to lock it back to the bottom-right corner.
+                </p>
+              </div>
+            </details>
+
+            <details class="gb-guide-item" name="gb-guide">
+              <summary data-i18n="guide.panicTitle">5. Panic mode, auto re-blur &amp; title protection</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.panicBody">
+                  Panic mode (Alt+Shift+P or the popup button) blurs the entire chat window immediately when someone walks by; hover or click a pane to peek. Enable Blur when switching tabs to automatically re-hide revealed items when you leave the tab, and turn on Hide unread count in tab title + Redact desktop notifications under Behavior to mask contact names and message previews. Customize the neutral tab title under Privacy extras.
+                </p>
+              </div>
+            </details>
+
+            <details class="gb-guide-item" name="gb-guide">
+              <summary data-i18n="guide.persiteTitle">6. Per-site overrides, shortcuts &amp; backup</summary>
+              <div class="gb-guide-body">
+                <p data-i18n="guide.persiteBody">
+                  Each site section lets you pause GhostBlur on that site alone, override blur strength, or edit Custom selectors line by line. Default shortcuts work on supported tabs: Alt+Shift+B (toggle globally), Alt+Shift+S (toggle current site), and Alt+Shift+P (panic mode). Settings sync via your Chrome profile; use Backup &amp; sync to export or import a JSON copy anytime.
+                </p>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- ============ About ============ -->
+        <section class="gb-section" id="gb-sec-about">
+          <h2 class="gb-section-title" data-i18n="options.about">About</h2>
+          <p class="gb-hint" style="margin-top: 0">
+            <b>GhostBlur v<span id="versionLabel">…</span></b><span data-i18n="options.aboutTagline"> — no build step, no external requests, no telemetry.</span>
+            <span data-i18n="options.aboutBody"> All processing happens locally in your browser. The blur is cosmetic: it hides content
+            from shoulders and screenshots, not from anyone with developer tools.</span>
+          </p>
+          <p class="gb-hint" data-i18n="options.aboutSelectors">
+            Sites redesign their DOM regularly. If a new element stops being blurred, add its selector
+            in the per-site “Custom selectors” box above — no code changes needed.
+          </p>
+        </section>
+      </section>
+    </main>
+
+    <script src="../common/defaults.js"></script>
+    <script src="../common/i18n.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
