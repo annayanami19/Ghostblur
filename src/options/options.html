@@ -716,7 +716,7 @@
         <section class="gb-section" id="gb-sec-about">
           <h2 class="gb-section-title" data-i18n="options.about">About</h2>
           <p class="gb-hint" style="margin-top: 0">
-            <b>GhostBlur v<span id="versionLabel">…</span></b><span data-i18n="options.aboutTagline"> — no build step, no external requests, no telemetry.</span>
+            <b>GhostBlur v<span id="versionLabel">…</span></b><span data-i18n="options.aboutTagline"> — no build step, no telemetry. The optional update check (off by default) is the only network request; everything else runs locally.</span>
             <span data-i18n="options.aboutBody"> All processing happens locally in your browser. The blur is cosmetic: it hides content
             from shoulders and screenshots, not from anyone with developer tools.</span>
           </p>
@@ -724,11 +724,63 @@
             Sites redesign their DOM regularly. If a new element stops being blurred, add its selector
             in the per-site “Custom selectors” box above — no code changes needed.
           </p>
+          <!-- Update checker (opt-in, default off): compares the installed
+               version with the latest GitHub Release and shows a banner + link
+               when a newer version exists. Apply manually: download the ZIP,
+               replace the unpacked folder, reload in chrome://extensions. -->
+          <div class="gb-row">
+            <div class="gb-row-label">
+              <b data-i18n="options.updateCheck">Check for updates</b>
+              <small data-i18n="options.updateCheckHint">Opt-in and off by default. When on, GhostBlur reads the manifest.json of the public distribution repo at most once a day to detect a newer version — nothing else is sent.</small>
+            </div>
+            <label class="gb-switch" data-i18n-title="options.updateCheckTitle">
+              <input type="checkbox" id="updateCheckEnabled" />
+              <span class="gb-track"></span>
+            </label>
+          </div>
+          <div class="gb-btn-row gb-update-row">
+            <button class="gb-btn small" id="checkUpdateBtn" type="button" data-i18n="options.updateCheckNow">Check now</button>
+            <span class="gb-hint gb-picker-hint" id="updateStatus" role="status"></span>
+          </div>
+          <p class="gb-update-banner" id="updateBanner" hidden>
+            <b id="updateBannerText"></b>
+            <a id="updateBannerLink" href="#" target="_blank" rel="noreferrer noopener"></a>
+            <span id="updateBannerSteps"></span>
+          </p>
         </section>
       </section>
     </main>
 
+    <!-- Import modal: drop a .json settings file onto the dropzone, or
+         double-click it to open the file explorer. Replaces the old direct
+         file-input open. Native <dialog> = backdrop, focus trap, Esc close. -->
+    <dialog id="importModal" class="gb-modal">
+      <h2 class="gb-modal-title" data-i18n="options.importModalTitle">Import settings</h2>
+      <div
+        class="gb-import-dropzone"
+        id="importDropzone"
+        tabindex="0"
+        role="button"
+        data-i18n-aria="options.importDropzoneAria"
+        aria-label="Drop settings file or double-click to browse"
+        data-i18n-title="options.importDblClickHint"
+        title="or double-click to browse files (.json)"
+      >
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 16V4m0 0L7 9m5-5 5 5" />
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <b data-i18n="options.importDropHint">Drag &amp; drop a settings file here</b>
+        <small data-i18n="options.importDblClickHint">or double-click to browse files (.json)</small>
+      </div>
+      <p class="gb-modal-status" id="importModalStatus" role="status"></p>
+      <div class="gb-modal-actions">
+        <button class="gb-btn" id="importCancelBtn" type="button" data-i18n="options.importCancel">Cancel</button>
+      </div>
+    </dialog>
+
     <script src="../common/defaults.js"></script>
+    <script src="../common/updates.js"></script>
     <script src="../common/i18n.js"></script>
     <script src="options.js"></script>
   </body>

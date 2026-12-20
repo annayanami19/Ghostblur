@@ -11,6 +11,15 @@ Log teknis per versi (file yang disentuh, post-mortem bug, alasan desain)
 
 ## [Unreleased]
 
+### Added
+
+- **Modal Impor Drag-and-Drop** — tombol **Impor pengaturan** kini membuka dialog modal dengan zona drop di tengah: tarik & lepas file `.json` hasil Ekspor untuk langsung mengimpor, atau klik dua kali zona (tekan `Enter` juga bisa) untuk membuka file explorer seperti sebelumnya. File non-JSON ditolak dengan pesan yang jelas; seluruh impor kini melewati satu pipeline bersama (`parseImportPayload`) yang memvalidasi dan menormalkan JSON sebelum diterapkan.
+- **Update Checker GitHub (opt-in, mati secara bawaan)** — toggle **Cek pembaruan** di bagian **Tentang**: saat diaktifkan, service worker membaca `manifest.json` di branch `main` repo publik `annayanami19/Ghostblur` via `raw.githubusercontent.com` **maksimal sekali sehari** (CORS, tanpa permission baru), lalu membandingkan field `version` dengan versi yang terpasang. Hasilnya tampil sebagai banner di Pengaturan dan pill di Popup berisi tautan repo + langkah update manual (unduh → ganti folder unpacked → Reload di `chrome://extensions`). Tanpa perlu GitHub Release — push versi baru ke repo publik sudah cukup untuk memberi tahu pengguna. Tombol **Cek sekarang** untuk pemeriksaan manual kapan saja; hasil disimpan transien di `storage.local` (bukan `storage.sync`).
+
+### Changed
+
+- **Revisi klaim privasi di bagian Tentang** — frasa "no external requests" diperbarui agar jujur menyebut cek pembaruan opsional (mati secara bawaan) sebagai satu-satunya permintaan jaringan yang bisa dilakukan ekstensi.
+
 ## [1.3.0] - 2026-12-20
 
 Fitur utama: **Situs Web Kustom (opt-in per domain)**, **Filter URL opsional per Custom Selector (`@url(...)`)** yang reaktif terhadap navigasi SPA, **Element Picker Multi-Pick**, **daftar Custom Selector interaktif + kartu lipat di Pengaturan**, **logo Hantu + Pita Blur animasi (SVG) + ikon baru**, serta penambahan file standar repositori (**MIT `LICENSE`**, **`SECURITY.md`**, dan **`.gitignore`** best practice).

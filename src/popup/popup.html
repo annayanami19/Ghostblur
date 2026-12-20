@@ -199,6 +199,11 @@
       </div>
     </main>
 
+    <!-- Opt-in update checker result: shown only when a newer release was
+         detected (stored in storage.local by the service worker / options
+         page). Clicking opens the release page. No fetch from the popup. -->
+    <button class="gb-update-pill" id="updatePill" type="button" hidden></button>
+
     <footer class="gb-footer">
       <select id="langSelect" class="gb-select" data-i18n-title="popup.language">
         <option value="auto" data-i18n="lang.auto">Auto (browser)</option>
@@ -212,6 +217,7 @@
     </footer>
 
     <script src="../common/defaults.js"></script>
+    <script src="../common/updates.js"></script>
     <script src="../common/i18n.js"></script>
     <script src="popup.js"></script>
   </body>
